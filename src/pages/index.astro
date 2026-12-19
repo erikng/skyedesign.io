@@ -1,0 +1,131 @@
+---
+import '../studio.css'
+import {settings} from '../recipes.js'
+import {roots,scales} from '../tuning.js'
+
+const work = [
+  { id:'factory', name:'Fun Fidget Factory', lines:['Fun Fidget','Factory'], url:'https://funfidgetfactory.com/', action:'Open the editor', category:'Web',
+    copy:'Turn a 3D print into a clicker. Place the switches on your model and export a 3MF file for your slicer.' },
+  { id:'blossom', name:'Blossom Rain', lines:['Blossom','Rain'], url:'https://github.com/erikng/Blossom-Rain', action:'View on GitHub', category:'iPhone, iPad, Mac & web',
+    copy:'Pick a coffee recipe and a batch size. Blossom Rain counts the drops you need from each Lotus Water bottle.' },
+  { id:'water', name:'empirical water', lines:['empirical','water'], url:'https://github.com/erikng/empirical-water', action:'View on GitHub', category:'iPhone, iPad & Mac',
+    copy:'Brew straight from the bottle or mix your own water for coffee or tea. The app calculates how much of each concentrate to add.' }
+]
+const arrow='M3 19 19 3M5 3h14v14'
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Skye Design | Custom apps for the web and Apple devices</title>
+  <meta name="description" content="Skye Design builds custom software for clients. We make Fun Fidget Factory, Blossom Rain and the empirical water app in Austin, Texas."/>
+  <link rel="canonical" href={Astro.site}/>
+  <link rel="icon" href="/mark.svg"/>
+</head>
+<body>
+  <header>
+    <a id="home" href="#studio" aria-label="Skye Design home, Austin, Texas">
+      <svg viewBox="0 0 80 80" aria-hidden="true" fill="currentColor"><path d="M1 71Q1 52 20 52H54L25 43Q4 37 9 20Q12 8 28 8H79Q77 27 60 27H26L56 36Q76 42 71 59Q68 71 52 71Z"/></svg>
+      <span class="location">Austin, Texas</span><span class="name">Skye Design</span>
+    </a>
+    <div class="tools">
+      <button id="motion" type="button" aria-label="Pause motion" title="Pause motion">
+        <svg viewBox="0 0 22 22" aria-hidden="true" fill="currentColor"><path class="pause" d="M5 3h3.5v16H5Zm8.5 0H17v16h-3.5Z"/><path class="play" d="M5 2 20 11 5 20Z"/></svg>
+      </button>
+      <button id="theme" type="button" aria-label="Light mode" aria-pressed="false" title="Light mode">
+        <svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="8.5"/><path d="M11 2.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor"/></svg>
+      </button>
+      <a class="external" href="mailto:e@eriknicolasgomez.com?subject=Skye%20Design%20project">Work with us<svg viewBox="0 0 22 22" aria-hidden="true"><path d={arrow}/></svg></a>
+    </div>
+  </header>
+  <main>
+    <div class="field">
+      <canvas aria-hidden="true"></canvas>
+      <div id="switches" role="group" aria-label="Fidget switches" hidden></div>
+      <button id="gesture" aria-label="Send a wave through the Skye mark" type="button"></button>
+    </div>
+    <div class="story">
+      <section id="studio" aria-label="Skye Design">
+        <h1>Skye <br/>Design</h1>
+        <p>We design and build custom apps for iPhone, iPad, Mac and the web.</p>
+      </section>
+      {work.map(({id,lines,name,url,action,category,copy},i)=>{
+        const initial = i ? 3 : 5
+        const options = Array.from({length:settings(i,0,0).max},(_,j)=>settings(i,j,0))
+        return <article id={id} aria-label={name}>
+          <span class="platform">{category}</span>
+          <h2>{lines[0]} <br/>{lines[1]}</h2>
+          <p>{copy}</p>
+          <div class="demo">
+            <div class="choices">
+              {i!==0&&
+              <label>
+                <select aria-label={name+' recipe'} class="recipe">
+                  {[0,1].map(n=><option value={n}>{settings(i,initial,n).name}</option>)}
+                </select>
+              </label>}
+              <label>
+                <select aria-label={i?name+' volume':'Switch layout'} class="amount">
+                  {options.map((o,j)=><option selected={j===initial} value={j}>{o.value}</option>)}
+                </select>
+              </label>
+              {i===0&&<button type="button" id="key" popovertarget="tuning">C major</button>}
+              {i===0&&<div id="tuning" popover="auto" role="group" aria-label="Key and scale">
+                <button type="button" popovertarget="tuning" popovertargetaction="hide" aria-label="Close key and scale picker">
+                  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 3 12 12M3 15 15 3"/></svg>
+                </button>
+                <fieldset>
+                  <legend>Root note</legend>
+                  <div class="roots">
+                    {roots.map((root,index)=>
+                      <label><input type="radio" name="root" value={index} checked={index===0}/><span>{root}</span></label>
+                    )}
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>Scale</legend>
+                  <div class="scales">
+                    {scales.map(([scale],index)=>
+                      <label><input type="radio" name="scale" value={index} checked={index===0}/><span>{scale}</span></label>
+                    )}
+                  </div>
+                </fieldset>
+              </div>}
+              {i===0&&<div class="loop-controls">
+                <button id="loop" type="button" title="Loop your pad taps">
+                  <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M2 9V8a4 4 0 0 1 4-4h10m-3-3 3 3-3 3M18 11v1a4 4 0 0 1-4 4H4m3-3-3 3 3 3"/></svg>
+                  <span>Make a loop</span>
+                </button>
+                <button type="button" id="clear" title="Clear this loop" aria-label="Clear loop" hidden><svg width="16" height="16" aria-hidden="true" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.45" fill="none"><path d="m3 3 10 10m0-10L3 13"/></svg></button>
+              </div>}
+              {i===0&&<button type="button" id="sound" title="Sound on" aria-pressed="true">
+                <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 7h3l5-4v14l-5-4H2Z"/><path class="on" d="M13.6 7a5 5 0 0 1 0 6m2.7-8.5a8 8 0 0 1 0 11"/><path class="off" d="m13.5 8 4 4m0-4-4 4"/>
+                </svg><span>Sound on</span>
+              </button>}
+            </div>
+            <output></output>
+            {i===1&&<span id="dose"></span>}
+          </div>
+          <a class="external" href={url}>{action}<svg viewBox="0 0 22 22" aria-hidden="true"><path d={arrow}/></svg></a>
+        </article>
+      })}
+    </div>
+    <nav aria-label="Our apps">
+      {work.map(({name,id},i)=>
+        <a class="project" href={'#'+id} aria-controls={id}>
+          <svg class="icon" viewBox="-23 -23 46 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25">
+            {i===0&&[-8,0,8].map(n=><path transform={'translate(0 '+n+')'} stroke-linejoin="round" d="M-21 0 0 -10 21 0 0 10Z"/>)}
+            {i===1&&Array.from({length:6},(_,k)=><ellipse rx="6.6" ry="13.3" cy="-8" transform={'rotate('+k*60+')'}/>)}
+            {i===2&&[-8,0,8].map(n=><path transform={'translate(0 '+n+')'} d="M-22 3Q-16 -7 -7 -1T9 2Q17 -4 22 -2"/>)}
+          </svg>
+          {name}
+          <svg class="select" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2v16M2 10h16"/></svg>
+        </a>
+      )}
+    </nav>
+  </main>
+  <script src="../studio.js"></script>
+</body>
+</html>
