@@ -1,3 +1,4 @@
+import {lamp,tickLight,illuminate,halo,edge,reflection} from './chromatic.js'
 import {layouts} from './recipes.js'
 import {instrument} from './notes.js'
 import {tuning} from './tuning.js'
@@ -60,7 +61,7 @@ export function switches(redraw){
       const col=i%cols,row=Math.floor(i/cols)
       const key=keyboard[row][col]
       let note
-      const cell={button,down:false,travel:0,age:1,over:false,hover:0,
+      const cell={button,down:false,travel:0,age:2,over:false,hover:0,light:lamp(col,row,cols,rows),
         x:(col-(cols-1)/2)/cols,y:(row-(rows-1)/2)/cols}
       const owners=new Set()
       cells.push(cell)
@@ -71,7 +72,7 @@ export function switches(redraw){
       cell.press=(id,auto=false)=>{
         if(owners.has(id))return
         owners.add(id)
-        cell.down=true;cell.age=0
+        cell.down=true;cell.age=0;cell.light.heat=1
         note=noteFor(i,cols,rows)
         audio.play(note,true)
         if(!auto){
@@ -87,7 +88,7 @@ export function switches(redraw){
         if(!cell.down)audio.play(note,false)
         redraw()
       }
-      cell.reset=()=>{owners.clear();cell.down=false;cell.over=false;cell.age=1}
+      cell.reset=()=>{owners.clear();cell.down=false;cell.over=false;cell.age=2;cell.light.echo=cell.light.heat=0}
       button.onpointerenter=()=>{cell.over=true}
       button.onpointerleave=()=>{cell.over=false}
       button.onpointerdown=e=>{
@@ -141,6 +142,12 @@ export function switches(redraw){
     if(document.hidden){resetHeld();audio.silence()}
   })
 
+  // Leave room for the reflection below the deeper single-pad housing.
+  function fit(){
+    if(!cells.length)return 1
+    const [cols,rows]=layouts[current]
+    return cols!==rows?1:1-.13*(1/cols-.25)
+  }
   function position(X,Y,side){
     if(!cells.length)return
     const cols=layouts[current][0]
@@ -157,6 +164,7 @@ export function switches(redraw){
   function tick(dt,paused){
     for(const cell of cells){
       cell.age+=dt
+      tickLight(cell,dt,paused)
       const pressed=cell.down||(!paused&&cell.age<.075)
       cell.travel+=((pressed?1:0)-cell.travel)*(paused?1:1-Math.exp(-dt*(pressed?65:26)))
       cell.hover+=((cell.over?1:0)-cell.hover)*(1-Math.exp(-dt*12))
@@ -225,13 +233,15 @@ export function switches(redraw){
       const x=cell.x*cols,y=cell.y*cols
       const cy=y-.098+.114*cell.travel
       plate(x,y+.036,.916,.916,.099,light?'#413682':'#0c0b23',ink,light?.46:.28)
-      plate(x,cy,.775,.775,.073,light?'#ece9ff':'#100d24',ink,light?.98:.83)
-      plate(x,cy,.772,.772,.07,face,null,(light?.32:.103)+.11*cell.hover)
-      plate(x,cy,.572,.572,.056,face,light?'#372276':'#a392ff',light?.31:.06,line*.76)
-      if(cell.travel>.001){
-        plate(x,cy,.748,.748,.066,light?'#321979':'#64e8ff',null,(light?.88:.5)*cell.travel)
-      }
+      plate(x,cy,.775,.775,.073,light?'#f4f3fe':'#0c0b1c',ink,light?.98:.83)
+      plate(x,cy,.772,.772,.07,face,null,(light?.18:.038)+.06*cell.hover)
+      plate(x,cy,.572,.572,.056,face,light?'#372276':'#a392ff',light?.13:.026,line*.76)
+      illuminate(ctx,cell,x,cy,light,opacity)
     }
+    for(const cell of cells){
+      halo(ctx,cell,cell.x*cols,cell.y*cols-.098+.114*cell.travel,light,opacity)
+    }
+    reflection(ctx,cells,cols,rows,light,opacity)
     ctx.restore()
   }
 
@@ -240,11 +250,14 @@ export function switches(redraw){
     const u=(k-14)/(total-14)*cells.length
     const cell=cells[Math.floor(u)]
     const face=(u%1)>.50
-    return (face?1.6:.58)*(1+current*.16)*(1+.48*cell.hover+2*cell.travel)
+    return (face?1.6:.58)*(1+current*.16)*(1+.48*cell.hover+.6*cell.light.heat)
   }
-  function active(k,total){
-    if(k<14)return false
-    return cells[Math.floor((k-14)/(total-14)*cells.length)].travel>.3
+  function tint(k,total,light){
+    if(k<14)return null
+    const u=(k-14)/(total-14)*cells.length
+    const cell=cells[Math.floor(u)]
+    if(u%1<.52&&cell.light.heat<.06)return null
+    return edge(cell,light)
   }
-  return {set,position,tick,contour,intensity,active,core}
+  return {set,fit,position,tick,contour,intensity,tint,core}
 }

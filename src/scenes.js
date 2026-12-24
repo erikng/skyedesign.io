@@ -70,7 +70,8 @@ export function design(canvas){
   let aimX=0,aimY=0,px=0,py=0,hover=0,gather=0,attend=false,hold=false,originX=0,originY=0,dragging=false
   const pulses=[]
   const gesture=document.querySelector('#gesture')
-  const sizes=[.952,.695,.912,.922]
+  const sizes=[.952,.728,.912,.922]
+  let previousFit=1
   const keys=switches(()=>{
     if(paused){keys.tick(0,true);draw()}
   })
@@ -84,6 +85,10 @@ export function design(canvas){
     ;(light?darkInks:inks)[index].forEach((s,j)=>color.addColorStop(j/6,s))
     return color
   }
+  function positionKeys(){
+    const side=unit*sizes[1]
+    keys.position(X,Y-side*.055,side*keys.fit())
+  }
   function resize(){
     const box=canvas.getBoundingClientRect(),area=gesture.getBoundingClientRect()
     w=box.width;h=box.height
@@ -91,11 +96,11 @@ export function design(canvas){
     pixel=scale
     canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
     glow.width=Math.ceil(w*.24);glow.height=Math.ceil(h*.24)
-    sizes[1]=small.matches?.805:.728
+    sizes[1]=small.matches?.79:.728
     X=area.x-box.x+area.width*.5;Y=area.y-box.y+area.height*.5
     unit=small.matches?min(w*.97,h*1.02):min(area.width*1.07,area.height*1.05)
     shader=palette(page);oldShader=palette(prevPage)
-    if(page===1)keys.position(X,Y,unit*sizes[1])
+    if(page===1)positionKeys()
     if(w&&h)draw()
   }
   function ribbon(v,j,t,thread,i){
@@ -111,13 +116,15 @@ export function design(canvas){
     if(!w||!h||!canvas.width||!canvas.height)return
     ctx.setTransform(pixel,0,0,pixel,0,0)
     ctx.clearRect(0,0,w,h)
-    ctx.translate(X,Y)
-    ctx.globalCompositeOperation=light?'multiply':'lighter'
     const morph=progress<1, q=ease(progress)
+    const centerY=Y-unit*sizes[1]*.055*mix(prevPage===1?1:0,page===1?1:0,q)
+    ctx.translate(X,centerY)
+    ctx.globalCompositeOperation=light?'multiply':'lighter'
     const energy=sin(q*PI)
     const trace=page===2?liquidsArt.blossom:liquidsArt.water
     const stride=(N+1)*2
-    const breathing=mix(sizes[prevPage],sizes[page],q)+(page===0?.019*sin(time*.52)+impulse*.025:0)
+    const target=sizes[page]*(page===1?keys.fit():1)
+    const breathing=mix(sizes[prevPage]*previousFit,target,q)+(page===0?.019*sin(time*.52)+impulse*.025:0)
     if(page===1)keys.core(ctx,unit*breathing,light,prevPage===1?1:ease(clamp((progress-.52)/.48)))
     const tilt=hover*px*.16
     for(let k=0;k<count;k++){
@@ -158,7 +165,7 @@ export function design(canvas){
         points[i]=x;points[i+1]=y
         if(j>=gap&&j<=N-gap)ctx.lineTo(x,y)
       }
-      const custom=page===1?(keys.active(k,count)?(light?'#1e2ec2':'#8aeaff'):null):liquidsArt.ink(page,k)
+      const custom=page===1?keys.tint(k,count,light):liquidsArt.ink(page,k)
       ctx.strokeStyle=morph&&v>q?oldShader:custom||shader
       const weight=page===1?keys.intensity(k,count):page?liquidsArt.weight(page,k):1
       ctx.globalAlpha=min(1,(page===1?.14+th.opacity*.65:th.opacity)*(light?.86:.91)*(1-.42*energy)*weight)
@@ -173,7 +180,7 @@ export function design(canvas){
       ctx.save()
       ctx.filter='blur('+min(26,unit*.025)*pixel+'px)'
       ctx.globalAlpha=.71
-      ctx.drawImage(glow,-X,-Y,w,h)
+      ctx.drawImage(glow,-X,-centerY,w,h)
       ctx.restore()
     }
     ctx.fillStyle=light?'#353080':'#fff5ed'
@@ -261,6 +268,7 @@ export function design(canvas){
   return {
     setPage(next,amount){
       last.set(coords)
+      previousFit=page===1?keys.fit():1
       prevPage=page;page=next;progress=paused?1:0
       cancelDose()
       rack.hidden=page!==1
@@ -273,10 +281,11 @@ export function design(canvas){
     },
     change(amount){
       if(page===1){
+        previousFit=keys.fit()
         last.set(coords);prevPage=page;oldShader=shader
         progress=paused?1:0
         keys.set(amount)
-        keys.position(X,Y,unit*sizes[1])
+        positionKeys()
       }
       if(page>1){cancelDose();liquidsArt.set(page,amount,light,false)}
       draw()
